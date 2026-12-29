@@ -61,7 +61,26 @@ input{width:100%;margin-top:4px;padding:10px;background:var(--bg);border:1px sol
 
 <script>
 const $=id=>document.getElementById(id), K="parex-menu";
-let itens=[{n:"Crachás",e:"🪪",l:""},{n:"Alojamento",e:"🏠",l:""},{n:"Alimentação",e:"🍽️",l:""}];
+const BASE=[
+["Alojamento Parex","🏠","alojamento-ivory"],
+["Almoxarifado Parex","📦","amoxerifado-parex"],
+["Controle de Alimentação Parex","🍽️","parexcontrolealimentacao"],
+["Crachás Parex","🪪","crachas-parex-kbtz"],
+["Gestão RH Parex","👥","gestao-rh-parex"],
+["Sistema Segurança Parex","🦺","sistema-seguranca-parex"],
+["Sistema Crachá Segurança","🛡️","sistema-cracha-seguranca"],
+["Modificador de Crachá","✏️","modificador-cracha"],
+["Painel de Mobilização","🚌","painel-mobilizacao-three"],
+["Painel de Mobilização MSV","🚐","painel-mobilizacao-msv"],
+["Controle de Estoque Bolt","🔩","controle-estoque-bolt"],
+["Assinaturas Sasaki","✍️","assinaturas-sasaki"],
+["Ponto Amon","⏰","ponto-amon"],
+["Nick Hotel (hospedagem)","🏨","nick-hotel"],
+["Identificador de Espelho","🔍","indentificadorespelho"],
+["Relatórios com Foto","📸","relatorio-pi-inky"]
+].map(([n,e,h])=>({n,e,l:"https://"+h+".vercel.app"}));
+const juntar=v=>[...BASE,...v.filter(p=>p.l&&!BASE.some(b=>b.l===p.l.replace(/\/$/,"")))];
+let itens=[...BASE];
 let ref=null, pronto=false, atual=-1, foto="";
 const el=(tag,txt,cls)=>{const x=document.createElement(tag);if(txt)x.textContent=txt;if(cls)x.className=cls;return x};
 const valido=l=>/^https?:\/\//i.test(l);
@@ -85,7 +104,7 @@ function editar(i){
 }
 async function gravar(){
   desenhar();
-  try{ if(ref)await ref.set({itens}); else localStorage.setItem(K,JSON.stringify(itens)); $("msg").textContent=ref?"Salvo na sua conta.":"Salvo somente neste aparelho."}
+  try{ if(ref)await ref.set({itens,v:2}); else localStorage.setItem(K,JSON.stringify({itens,v:2})); $("msg").textContent=ref?"Salvo na sua conta.":"Salvo somente neste aparelho."}
   catch(e){$("msg").textContent="Não foi possível salvar. Verifique a conexão e salve o projeto de novo."}
 }
 ["🪪","🏠","🍽️","🚌","📦","🦺","📊","🛠️"].forEach(e=>{const b=el("button",e);b.onclick=()=>{$("emoji").value=e;foto="";$("img").value=""};$("sug").append(b)});
@@ -105,14 +124,14 @@ $("fechar").onclick=()=>$("lista").close();
 $("cancel").onclick=()=>$("edit").close();
 $("novo").onclick=()=>editar(-1);
 desenhar();
-function local(){try{const v=JSON.parse(localStorage.getItem(K));if(Array.isArray(v))itens=v}catch(e){}pronto=true;$("msg").textContent="Os projetos ficam salvos somente neste aparelho.";desenhar()}
+function local(){try{const v=JSON.parse(localStorage.getItem(K));if(Array.isArray(v))itens=juntar(v);else if(v&&v.v===2)itens=v.itens}catch(e){}pronto=true;$("msg").textContent="Os projetos ficam salvos somente neste aparelho.";desenhar()}
 (async()=>{
   try{
     const db=window.claude&&await claude.use("db"), user=db&&await claude.use("user");
     if(!user)return local();
     ref=db.doc("data/users/"+await user.id()+"/menu");
     ref.onSnapshot(s=>{
-      if(s.exists)itens=[...s.data().itens];
+      if(s.exists){const d=s.data();itens=d.v===2?[...d.itens]:juntar(d.itens)}
       else if(s.metadata&&s.metadata.fromCache)return;
       pronto=true;$("msg").textContent="";desenhar()},
       ()=>{pronto=false;$("msg").textContent="Não foi possível carregar. Abra o app novamente."});
